@@ -102,3 +102,4 @@ Tools and help useds
 --youtube (debugging help/learning)
 --processing documentation
 --medium (articles)
+--AI assitance debugging
