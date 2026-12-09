@@ -1,33 +1,37 @@
 //Football Dear DAta Project : showing my meanigful plays on a pitch
+// Controls: G = goals, A = assists, P = passes, 0 = all, H = heatmap, R = replay
 
-String  fileName = "FootballDearDatav222.csv"
+String fileName = "FootballDearDatav222.csv";   // must match the file in the data folder
 
 ArrayList<Play> plays = new ArrayList<Play>();
 
-float pitchX = 20, pitchY = 20, pitchW = 560 , pitchH - 360;
-float pitchCY= pitchY + pitchH /2;  //vertical center of the putch
+// matches the field rect(20,20,560,360)
+float pitchX = 20, pitchY = 20, pitchW = 560, pitchH = 360;
+float pitchCY = pitchY + pitchH / 2;   // vertical centre of the pitch
 
-String filter = "all";
-boolean heat = false;
-int startFrame = 0;
+String filter = "all";   // which play type is shown (Eliminate)
+boolean heat = false;    // heatmap on/off (Adapt)
+int startFrame = 0;      // frame the animation (re)started on (Reverse)
 
-void setup(){
-  size(600,490);
-  randomSeed(1);
+void setup() {
+  size(600, 490);          // extra space under the pitch for the legend
+  randomSeed(1);           // dots land in the same place every run
 
-  Table table = loadTable("FootballDearDatav222", "csv");
-  if (table==null){
-    println(fileName + "not found in data folder")
+  // load with no header: columns are read by position
+  Table table = loadTable( fileName, "csv");
+  if (table == null) {
+    println(fileName + " not found in data folder");
     exit();
     return;
   }
 
-  for(TableRow row: table.rows()){
-    if(row.getColumnCount() < 4) continue
-    String num = row getString(0);
-    if (num ==null) continue;
-    num = num.replace("\uFEFF", "").trim();
+  for (TableRow row : table.rows()) {
+    if (row.getColumnCount() < 4) continue;
+    String num = row.getString(0);
+    if (num == null) continue;
+    num = num.replace("\uFEFF", "").trim();   // strip hidden BOM character
 
+    // skip the title row, the header row and blank rows
     if (!num.matches("\\d+")) continue;
 
     plays.add(new Play(
@@ -36,85 +40,99 @@ void setup(){
       row.getString(2).trim(),
       row.getString(3).trim()
     ));
-}
- println("Loaded"+ plays.size()+ " plays");
+  }
+
+  println("Loaded " + plays.size() + " plays");
 }
 
-void draw(){
-  background(200);
+void draw() {
+  background(220);
   drawField();
   drawLines();
 
-  int visible = min(plays.size(), (frameCount-startFrame) /10);
+  // reveal one play every 10 frames since the animation started
+  int visible = min(plays.size(), (frameCount - startFrame) / 10);
 
   if (heat) drawHeat(visible);
 
-  for (int i = o; i<visible; i++){
-    plays.get(i).upated();
+  for (int i = 0; i < visible; i++) {
+    plays.get(i).update();
     plays.get(i).display();
   }
+
   drawLegend(visible);
 
-  for (int i = 0; i <visible; i++){
-    if (plays.get(i).isHovered()){
+  // tooltips last so they sit on top
+  for (int i = 0; i < visible; i++) {
+    if (plays.get(i).isHovered()) {
       plays.get(i).showTooltip();
     }
   }
 }
 
-void keyPressed(){
+void keyPressed() {
   char k = Character.toLowerCase(key);
-  if(k === 'g') filter = "goal";
-  if(k === 'a') filter = "assist";
-  if(k === 'p') filter = "pass";
-  if(k === '0') filter = "all";
-  if(k === 'h') filter = !heat;
-  if(k === 'r') {
-    startFrame = frameCount; //reset the reveal
-    for(Play p: plays) p.size = 0; // dots grow again
+  if (k == 'g') filter = "goal";
+  if (k == 'a') filter = "assist";
+  if (k == 'p') filter = "pass";
+  if (k == '0') filter = "all";
+  if (k == 'h') heat = !heat;
+  if (k == 'r') {
+    startFrame = frameCount;                 // restart the reveal
+    for (Play p : plays) p.size = 0;         // dots grow in again
   }
 }
 
+void drawField() {
+  fill(96, 128, 56);
+  noStroke();
+  rect(20, 20, 560, 360);
+}
 
-void drawLines(){
+void drawLines() {
   stroke(255);
   strokeWeight(1);
   noFill();
 
-
-  line(300,20,300,380); // halfway line
-  ellipse(300,pitchCY,100,100); // center
+  line(300, 20, 300, 380);          // halfway line
+  ellipse(300, pitchCY, 100, 100);  // centre circle
 
   fill(255);
-  ellipse(300,pitchCY,3,3);
+  ellipse(300, pitchCY, 3, 3);      // centre spot
   noFill();
 
-  //penalty box
-  rect(20, pitchCY -220/2, 94,220);
-  rect(width -20 -32,pitchCY -105/2,32,105);
+  // penalty boxes
+  rect(20, pitchCY - 220/2, 94, 220);
+  rect(width - 20 - 94, pitchCY - 220/2, 94, 220);
+
+  // six yard boxes
+  rect(20, pitchCY - 105/2, 32, 105);
+  rect(width - 20 - 32, pitchCY - 105/2, 32, 105);
 }
 
-void drawHeat(int visible){
+// Heatmap: overlapping translucent circles build up hot spots
+void drawHeat(int visible) {
   noStroke();
-  fill (255,60,0,35);
-  for(int i =0; i <visible; i++){
+  fill(255, 60, 0, 35);
+  for (int i = 0; i < visible; i++) {
     Play p = plays.get(i);
-    if(p.matches()){
-      ellipse(p.x,p.y,80,80);
+    if (p.matches()) {
+      ellipse(p.x, p.y, 80, 80);
     }
   }
 }
 
-void drawLegend(int visible){
-  int goals = 0, assits = 0, passes= 0;
-  for(int i = 0; i <visible; i++){
+void drawLegend(int visible) {
+  int goals = 0, assists = 0, passes = 0;
+  for (int i = 0; i < visible; i++) {
     String t = plays.get(i).type.toLowerCase();
-    if(t.contains("goal")) goals++;
-    else if (t.contains("assits")) assists++;
-    else if (t.contains("pass" )) passes++;
+    if (t.contains("goal")) goals++;
+    else if (t.contains("assist")) assists++;
+    else if (t.contains("pass")) passes++;
   }
+
   textSize(12);
-  textAlign(LEFT, CENTER)
+  textAlign(LEFT, CENTER);
 
   drawLegendItem(30,  405, 'c', color(255, 215, 0),   "Goals: " + goals);
   drawLegendItem(150, 405, 't', color(0, 200, 255),   "Assists: " + assists);
@@ -137,7 +155,7 @@ void drawLegendItem(float x, float y, char shape, color c, String label) {
   text(label, x + 12, y);
 }
 
-// one place that knows how to draw each shape, used by the legend and the plays
+
 void drawShape(char shape, float x, float y, float s) {
   if (shape == 'c') {
     ellipse(x, y, s, s);
@@ -168,11 +186,10 @@ class Play {
 
     c = colourFor(type);
     shape = shapeFor(type);
-    targetSize = 12;   // drop to 10 once you have 100 dots
-    size = 0;
+    targetSize = 12; 
   }
 
-  // does this play pass the current filter?
+  
   boolean matches() {
     return filter.equals("all") || type.toLowerCase().contains(filter);
   }
@@ -217,7 +234,7 @@ class Play {
   }
 }
 
-
+// zone as fractions of the pitch: {xMin, xMax, yMin, yMax}
 float[] zoneFor(String pos) {
   String p = pos.toLowerCase();
 
@@ -238,7 +255,7 @@ float[] zoneFor(String pos) {
   if (p.contains("center") || p.contains("centre"))
     return new float[]{0.35, 0.65, 0.30, 0.70};
 
-  println("Unmatched position: " + pos);   
+  println("Unmatched position: " + pos);   // spots typos in your data
   return new float[]{0.02, 0.98, 0.02, 0.98};
 }
 
